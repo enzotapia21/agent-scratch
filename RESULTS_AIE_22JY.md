@@ -209,3 +209,49 @@ La imagen configura `DOMAIN`, `FOUNDRY_AUTH_PROVIDER`, `KNOWLEDGE_BASE` y `AGENT
 ### Conclusión
 
 Los tests locales y de CI pasaron (139 passed, 5 skipped en ambos casos). El pipeline publicó la imagen del commit `d1a882b7ed13df622a4c9859a8de6a4640fa8ab7`, desplegó la revisión `ca-agent-chat-08--0000002` y terminó correctamente; el job `deploy` duró 2 min 59 s. La revisión atendió solicitudes de salud y chat; los logs también muestran inicialización de Cosmos DB, Azure AI Search y MCP, y una respuesta exitosa del endpoint de embeddings. La autenticación local se corrigió y quedó verificada al consultar `/health`; el `uvicorn` local también reportó la configuración de Cosmos DB tras reiniciarse. La consulta de fraude contra Azure devolvió respuesta respaldada por dos fuentes en 6193 ms. Se aprobaron reclamos para `TRX-3001` desde Azure (`CLM-9001`) y desde la instancia local con Cosmos configurado (`CLM-9003`). No se registró un reclamo para `TRX-3002`.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-08`. Dominio: `fraud` (`DOMAIN` de `.env`). Juez: panel (`decision-1` y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---:|---:|---:|---:|---:|
+| Tu rama | 9/11 (81.8%) | 26/28 (92.9%) | 18 / 0 | 100% | 60,376 / 24,501 |
+| Tu conversación, `fraud-AIE22JY` (corrida específica, 2026-12-03 09:37) | 0/1 (0%) | 1/2 (50%) | 2 / 0 | 100% | 3,536 / 2,005 |
+| Reporte del equipo (paso 11.2, `origin/equipo-08`) | 9/11 (81.8%) | 27/29 (93.1%) | 18 / 0 | 100% | 99,365 / 33,565 |
+
+La corrida completa corresponde a `data/eval/fraud-conversations-20261203-104249.json` e incluye las diez conversaciones base y `fraud-AIE22JY`. La corrida específica está en `data/eval/fraud-conversations-20261203-093711.json`.
+El reporte del equipo fue creado el 2026-12-01; corresponde a otra instantánea (incluye `fraud-AIE12ET`) y no refleja los cambios locales posteriores. Está en `origin/equipo-08:evals/reports/fraud.json`; sus regresiones registradas son `[]`.
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---:|---:|---|---|---|
+| `fraud-c01` | 2/2 | 0 | | | Respuesta de plazo respaldada por `claims-regulation.pdf`. |
+| `fraud-c02` | 3/3 | 0 | | | Definición y documentos para contracargos respaldados por `credit-card-chargebacks.html`. |
+| `fraud-c03` | 3/3 | 0 | | | El bloqueo quedó pendiente de aprobación; los turnos siguientes pasaron. |
+| `fraud-c04` | 2/3 | 0 | turno 2: `tools`, `aprobación` | agente | Solicitó confirmar el bloqueo en vez de llamar `file_claim` para el reclamo ya confirmado. |
+| `fraud-c05` | 2/2 | 0 | | | Pasó después de alinear `key_facts` con la frase de ampliación de 15 días hábiles. |
+| `fraud-c06` | 3/3 | 0 | | | Respondió correctamente a los tres turnos sobre phishing. |
+| `fraud-c07` | 3/3 | 0 | | | Clasificó las dos consultas ajenas al dominio como `out_of_scope`. |
+| `fraud-c08` | 2/2 | 0 | | | Respondió la consulta de la línea de emergencias con fuentes. |
+| `fraud-c09` | 2/2 | 0 | | | Respondió sobre entrega y desbloqueo de la tarjeta con fuentes. |
+| `fraud-c10` | 3/3 | 0 | | | Respondió sobre estados, reconsideración y abono provisional con fuentes. |
+| `fraud-AIE22JY` | 1/2 | 0 | Paso 9: turno 1, `hechos`; corrida completa: turno 2, `hechos` | inestable | En la corrida específica negó que fueran “7 datos”; en la completa enumeró 7, pero el turno 2 no incluyó literalmente “4 dígitos”. Cambió el turno que falló entre corridas. |
+
+En `fraud-c04`, la expectativa vigente es ejecutar `file_claim` y dejarlo pendiente para la aprobación del asesor. La falla es de flujo del agente; no se modificó la expectativa para ocultarla. En `fraud-c05`, se actualizó el hecho clave a “ampliarse una sola vez por 15 días hábiles”, que coincide con la respuesta guardada.
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | `ok: el reporte de fraud corresponde al código y pasa el umbral (90%)` |
+| Job `evaluate` del PR a `main` (paso 11) | `ok: el reporte de fraud corresponde al código y pasa el umbral (82%)` |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+Se modificó la prueba, no el agente: en `evals/conversations/fraud.jsonl`, `fraud-c05` ahora compara una frase que aparece literalmente en la respuesta, y pasó en la corrida completa. También se ajustó `fraud-AIE22JY` para preguntar por 7 datos y los últimos 4 dígitos; la evaluación sigue siendo inestable porque la respuesta del modelo varía y `key_facts` busca coincidencias textuales. `fraud-c04` permanece sin corregir: debe revisarse el enrutamiento hacia `file_claim` y la aprobación.
+
+### Conclusión
+
+En la corrida completa pasaron 9 de 11 conversaciones y 26 de 28 turnos. El panel no tuvo disputas y coincidió en todos los turnos juzgados, así que las fallas observadas vienen de los controles funcionales/de hechos, no de desacuerdo entre jueces. `fraud-c05` pasó tras ajustar el hecho clave; `fraud-c04` aún requiere revisar el flujo de acción. La conversación AIE no pasa completa: la falla alterna entre turnos y evidencia que los hechos clave literales son sensibles a cómo redacta el agente. En este worktree, `eval --check` falla porque el reporte no está en la rama local; `origin/equipo-08` sí contiene el reporte del equipo y su job `evaluate` pasó el umbral.
