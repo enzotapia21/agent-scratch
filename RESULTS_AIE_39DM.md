@@ -4,9 +4,9 @@ Equipo: `team-08`. Dominio: fraud. Juez: panel (decision-1 y G-Eval).
 
 | Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
 |---|---|---|---|---|---|
-| Tu rama (paso 8) | _(paso 8: pasan completas)_ | _(paso 8: turnos que pasan)_ | _(paso 8: turnos juzgados / en disputa)_ | _(paso 8: acuerdo de los jueces)_ | _(paso 8: tokens)_ |
-| Tu conversación, `<dominio>-AIE<CÓDIGO>` (paso 9) | _(paso 9: pasan completas)_ | _(paso 9: turnos que pasan)_ | _(paso 9: turnos juzgados / en disputa)_ | _(paso 9: acuerdo de los jueces)_ | _(paso 9: tokens)_ |
-| Reporte del equipo (paso 11) | *(paso 11.2, del capitán: pasan completas)* | *(paso 11.2, del capitán: turnos que pasan)* | *(paso 11.2, del capitán: turnos juzgados / en disputa)* | *(paso 11.2, del capitán: acuerdo de los jueces)* | *(paso 11.2, del capitán: tokens)* |
+| Tu rama (paso 8) | 9 (90% | 96% de 26 | 16 / 0 | 100% | 63105 de entrada, 26559 de salida |
+| Tu conversación, `fraud-AIE12ET` (paso 9) | 1 (100%) | 100% de 3 | 2 / 0 | 100% | 7707 de entrada, 2628 de salida |
+| Reporte del equipo (paso 11.2, `origin/equipo-08`) | 9/11 (81.8%) | 27/29 (93.1%) | 18 / 0 | 100% | 99,365 / 33,565 |
 
 ### Cada conversación
 
