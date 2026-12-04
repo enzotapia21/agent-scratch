@@ -236,9 +236,7 @@ Equipo: `team-08`. Dominio: _(paso 8: `DOMAIN` de tu `.env`)_. Juez: panel (deci
 |---|---|---|---|---|---|
 | Tu rama (paso 8) | 9 (90% | 96% de 26 | 16 / 0 | 100% | 63105 de entrada, 26559 de salida |
 | Tu conversación, `fraud-AIE12ET` (paso 9) | 1 (100%) | 100% de 3 | 2 / 0 | 100% | 7707 de entrada, 2628 de salida |
-| Reporte del equipo (paso 11) | _(paso 11.2, del capitán: pasan completas)_ | _(paso 11.2, del capitán: turnos que pasan)_ | _(paso 11.2, del capitán: turnos juzgados / en disputa)_ | _(paso 11.2, del capitán: acuerdo de los jueces)_ | _(paso 11.2, del capitán: tokens)_ |
-
-### Cada conversación
+| Reporte del equipo (paso 11) | 9/11 (81.8%) | 27/29 (93.1%) | 18 / 0 | 100% | 99,365 de entrada / 33,565 de salida |
 
 ### Cada conversación
 
