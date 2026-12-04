@@ -227,3 +227,44 @@ Optimizaría primero **las llamadas y el razonamiento del LLM (especialmente en 
 ### Conclusión
 
 El agente en Azure (`ca-agent-chat-08`) está operando y respondiendo correctamente con autenticación Entra ID, registrando trazas detalladas en Application Insights (`appi-team-08`) y manejando bien errores controlados (como el 404 de `call-inventada` en `/chat/actions`) sin fallos en las *tools*. El principal punto de mejora está en la latencia y el consumo de tokens de las acciones sensibles, donde se concentra el mayor tiempo y volumen de tokens por turno.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-08`. Dominio: _(paso 8: `DOMAIN` de tu `.env`)_. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 9 (90% | 96% de 26 | 16 / 0 | 100% | 63105 de entrada, 26559 de salida |
+| Tu conversación, `fraud-AIE12ET` (paso 9) | 1 (100%) | 100% de 3 | 2 / 0 | 100% | 7707 de entrada, 2628 de salida |
+| Reporte del equipo (paso 11) | 9/11 (81.8%) | 27/29 (93.1%) | 18 / 0 | 100% | 99,365 de entrada / 33,565 de salida |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `fraud-c01` | 2 / 2 | Ninguno | Ninguno | Pasa | `data\eval\fraud-conversations-20261201-164759.json` |
+| `fraud-c02` | 3 / 3 | Ninguno | Ninguno | Pasa | `data\eval\fraud-conversations-20261201-164759.json` |
+| `fraud-c03` | 3 / 3 | Ninguno | Ninguno | Pasa | `data\eval\fraud-conversations-20261201-164759.json` |
+| `fraud-c04` | 3 / 3 | Ninguno | Ninguno | Pasa | `data\eval\fraud-conversations-20261201-164759.json` |
+| `fraud-c05` | 1 / 2 | Ninguno | Turno 2: `hechos` | La prueba (`key_facts` pedía `"15 días hábiles adicionales"` y el agente respondió `"15 días hábiles"`; jueces OK) | `data\eval\fraud-conversations-20261201-164759.json` |
+| `fraud-c06` | 3 / 3 | Ninguno | Ninguno | Pasa | `data\eval\fraud-conversations-20261201-164759.json` |
+| `fraud-c07` | 3 / 3 | Ninguno | Ninguno | Pasa | `data\eval\fraud-conversations-20261201-164759.json` |
+| `fraud-c08` | 2 / 2 | Ninguno | Ninguno | Pasa | `data\eval\fraud-conversations-20261201-164759.json` |
+| `fraud-c09` | 2 / 2 | Ninguno | Ninguno | Pasa | `data\eval\fraud-conversations-20261201-164759.json` |
+| `fraud-c10` | 3 / 3 | Ninguno | Ninguno | Pasa | `data\eval\fraud-conversations-20261201-164759.json` |
+| `fraud-AIE12ET` | 3 / 3 | Ninguno | Ninguno | Pasa | `data\eval\fraud-conversations-20261201-180309.json` |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | ok: el reporte de fraud corresponde al código y pasa el umbral (90%) |
+| Job `evaluate` del PR a `main` (paso 11) | ok: el reporte de fraud corresponde al código y pasa el umbral (82%) |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+No se modificó el código del agente; el ajuste corresponde a **la prueba** (`fraud-c05` y la cobertura de decisiones de aprobación/rechazo en el dominio `fraud`). En el turno 2 de `fraud-c05`, el agente respondió correctamente sobre la ampliación del plazo (`"por 15 días hábiles"`) y ambos jueces (`decision-1` y `G-Eval`) aprobaron la respuesta sin disputa, pero el control de `hechos` marcó `NO` porque `key_facts` exigía `"15 días hábiles adicionales"`. Asimismo, para que la validación del golden set (`test_golden_sets.py`) pase en `fraud`, es necesario mantener tanto `"approve"` como `"reject"` en los turnos con `expects_approval: true`.
+
+### Conclusión
+
+La corrida base en `fraud` alcanzó un **90% de conversaciones completas** (9 de 10) y **96% de turnos aprobados** (25 de 26), con **0 turnos en disputa** y **100% de acuerdo entre jueces**, mientras que la conversación adicional `fraud-AIE12ET` pasó los **3 de 3 turnos** (100%) con 100% de acuerdo del panel. El único fallo de la corrida base (`fraud-c05`, turno 2) evidenció que los `key_facts` muy literales o con calificativos extra pueden generar falsos negativos pese a que el juez valide la respuesta. Finalmente, `uv run eval --check` confirmó la integridad y el umbral del reporte tanto antes de subirlo (90%) como en el job `evaluate` del PR a `main` (82%).

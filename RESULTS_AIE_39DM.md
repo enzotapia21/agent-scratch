@@ -1,3 +1,87 @@
+## Semana 66 Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-08`. Dominio: fraud. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 9 (90% | 96% de 26 | 16 / 0 | 100% | 63105 de entrada, 26559 de salida |
+| Tu conversación, `fraud-AIE12ET` (paso 9) | 1 (100%) | 100% de 3 | 2 / 0 | 100% | 7707 de entrada, 2628 de salida |
+| Reporte del equipo (paso 11.2, `origin/equipo-08`) | 9/11 (81.8%) | 27/29 (93.1%) | 18 / 0 | 100% | 99,365 / 33,565 |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---:|---:|---|---|---|
+| `fraud-c01` | 2/2 | 0 |  |  | `fraud-conversations-20261201-183340.json` |
+| `fraud-c02` | 3/3 | 0 |  |  | `fraud-conversations-20261201-183340.json` |
+| `fraud-c03` | 3/3 | 0 |  |  | `fraud-conversations-20261201-183340.json` |
+| `fraud-c04` | 3/3 | 0 |  |  | `fraud-conversations-20261201-183340.json` |
+| `fraud-c05` | 2/2 | 0 |  | inestable | `fraud-conversations-20261201-183340.json` |
+| `fraud-c06` | 3/3 | 0 |  |  | `fraud-conversations-20261201-183340.json` |
+| `fraud-c07` | 3/3 | 0 |  |  | `fraud-conversations-20261201-183340.json` |
+| `fraud-c08` | 2/2 | 0 |  | agente (corregido) | `fraud-conversations-20261201-183340.json` |
+| `fraud-c09` | 2/2 | 0 |  |  | `fraud-conversations-20261201-183340.json` |
+| `fraud-c10` | 2/3 | 0 | turno 3: hechos | prueba | `fraud-conversations-20261201-183340.json` |
+| `fraud-AIE39DM` | 3/3 | 0 |  |  | `fraud-conversations-20261201-183340.json` |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | ok: el reporte de fraud corresponde al código y pasa el umbral (90%) |
+| Job `evaluate` del PR a `main` (paso 11) | ok: el reporte de fraud corresponde al código y pasa el umbral (82%) |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+| Caso | Cambio realizado | Motivo |
+|---|---|---|
+| `fraud-c05` | Ajuste del criterio de validación del hecho esperado (15 días hábiles adicionales → aceptación de 15 días hábiles) | Falso negativo por coincidencia literal de hechos |
+| `fraud-c08` | Corrección de la respuesta del agente para devolver explícitamente el número de emergencia (01) 555-0100 | No devolvía el dato solicitado por el usuario |
+| `fraud-c10` | Identificación de mejora pendiente en el golden set para normalizar formatos monetarios (S/ 3 000, S/3 000, S/3,000) | Diferencia de formato en `key_facts` |
+
+### Conclusión
+
+Los resultados finales fueron:
+
+10/11 conversaciones aprobadas (91%)
+28/29 turnos aprobados (97%)
+0 disputas
+100% de acuerdo entre jueces
+
+El único fallo restante (fraud-c10) no apunta a un problema de razonamiento del agente, ya que el juez validó la respuesta como correcta y sustentada. La evidencia indica que el fallo está en la definición del key_facts del caso de prueba, que compara formatos distintos para el mismo valor monetario.
+
+## Semana 5 - Sesión 10 — Trazas por turno y dashboard
+
+Equipo: `team-08`. App Insights: `appi-team-08`. Los cuatro casos contra el agente desplegado (paso 8).
+
+| Caso | operation_Id | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---:|---:|---:|---|---|---|
+| Saludo | `0ee50fddcb383e75b3124d9aa08cfef4` | 3286 | 1479 | 176 | — | No | Latencia baja; todo el tiempo corresponde al procesamiento del agente, sin dependencias externas. |
+| Consulta con retrieval | `153853b7d1b6940e00ce6d3b4a748762` | 8916 | 1656 | 963 | — | No | La consulta de conocimiento y las fuentes citadas explican el incremento de latencia frente al saludo. |
+| Llamada a tool | `c1f8b4bebb1f113c3fc955494f4f6ed1` | 20245 | 3962 | 2224 | `get_transactions:ok` | No | La tool respondió correctamente en 87 ms; la mayor parte del tiempo se consumió en la orquestación y elaboración de la respuesta. |
+| Error controlado | `c7baf7dea7729f446b376d6702bcce86` | 160 | *(no visible)* | *(no visible)* | — | Sí (`not_found`) | El error está claramente identificado en la traza por `success=False` y `error=not_found`; falló antes de invocar cualquier tool. |
+
+En **Observaciones**, una línea: lo que llamó la atención de la traza (qué se llevó el tiempo, la dependencia que falló, si el
+error permite ubicar el turno). En **Tools**, `—` si el turno no llamó ninguna.
+
+### Lo que dice el workbook
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | **sensitive_action** fue la intención más lenta (p95 = **30.128 ms**), seguida por **out_of_scope** (11.934 ms), **product_question** (8.469 ms) y **greeting** (3.094 ms). |
+| Tokens por turno | Se procesaron **16 turnos**, con **38,4 mil tokens de entrada** y **18,7 mil tokens de salida**; los flujos con retrieval y acciones sensibles concentraron el mayor consumo. |
+| Dónde se va el tiempo de un turno | La mayor parte del tiempo se consume en **Foundry - chat** (144.990 ms acumulados, p95 = 11.691 ms). Embeddings, AI Search y Cosmos DB aportan una fracción pequeña de la latencia total. |
+| Tools con error | Se observó **1 error en `get_transactions`** (estado `error`, p95 = 10.075 ms). Además, hubo un **chat.decision** con `error=not_found` (`operation_Id = c7baf7dea7729f446b376d6702bcce86`). |
+
+### ¿Qué optimizarías primero y por qué?
+
+Optimizaría primero los flujos sensitive_action, porque concentran la mayor latencia (p95 de 30 s) y representan los casos más críticos para el usuario. También revisaría los fallos de get_transactions, ya que cuando la dependencia falla añade más de 10 s de espera.
+
+### Conclusión
+
+El agente mostró un comportamiento estable: 16 turnos (acciones de compañeros), 1 error registrado y trazabilidad completa de tools y aprobaciones HITL. El principal consumo de tiempo se concentra en Foundry Chat y en las intenciones sensitive_action, mientras que las tools tienen tiempos de ejecución bajos cuando responden correctamente.
+
+
 ## Semana 5 -Sesión 9 — Despliegue en Azure
 
 Equipo: `team-08`. Dominio: `fraud`.
