@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fraud Shield · Banco Demo · Agente de fraude v1.0</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l8 3.5v6c0 5-3.5 8.7-8 10.5C7.5 20.2 4 16.5 4 11.5v-6z' fill='%232fb380'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none"><path d="M12 2l8 3.5v6c0 5-3.5 8.7-8 10.5C7.5 20.2 4 16.5 4 11.5v-6z" fill="#0c1a14"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#2fb380" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div><div class="brand-name">Fraud Shield</div><div class="brand-sub">Banco Demo · fraude, bloqueo y reclamos · v1.0</div></div>
+  </div>
+  <nav class="nav">
+    <a href="#chat" data-view="chat">Agente en vivo</a>
+    <a href="#dashboard" data-view="dashboard">Operación</a>
+    <a href="#calidad" data-view="calidad">Calidad y seguridad</a>
+    <a href="#arquitectura" data-view="arquitectura">Arquitectura</a>
+    <a href="#negocio" data-view="negocio">Caso de negocio</a>
+  </nav>
+  <div class="status">
+    <span class="pill" id="target-pill"><span class="dot wait" id="health-dot"></span><span id="health-text">Conectando…</span></span>
+    <span class="pill" id="telemetry-pill"><span class="dot" id="tele-dot"></span>App Insights</span>
+  </div>
+</header>
+
+<!-- ======================= CHAT ======================= -->
+<section class="view" id="view-chat">
+  <div class="chat-grid">
+    <aside class="card panel">
+      <div class="card-h"><h3>Guion de la demo</h3><span class="sub">clic = enviar</span></div>
+      <div class="script" id="script"></div>
+      <div class="customer">
+        <div class="eyebrow">Cliente de la demo · sintético</div>
+        <div style="font-weight:700;margin-top:6px">Lucía Quispe Ramos</div>
+        <div class="row"><span>Código</span><b>CUS-1001</b></div>
+        <div class="row"><span>Tarjeta</span><b>Visa Clásica ····4417</b></div>
+        <div class="row"><span>Id de tarjeta</span><b>CRD-2001</b></div>
+        <div class="row"><span>Caso</span><b>cobro duplicado + robo</b></div>
+      </div>
+    </aside>
+
+    <main class="card panel">
+      <div class="card-h" style="padding-bottom:12px;border-bottom:1px solid var(--line-soft)">
+        <div><h3>Conversación</h3><div class="sub" id="session-label">Sesión nueva</div></div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <label class="tiny muted trace-only" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="stream-toggle" checked> streaming</label>
+          <button class="btn" id="focus-toggle" type="button" aria-pressed="false" title="Oculta menús, guion e inspector: deja solo la conversación">Solo chat</button>
+          <button class="btn" id="new-session">Nueva sesión</button>
+        </div>
+      </div>
+      <div class="convo" id="convo">
+        <div class="empty" id="empty">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none"><path d="M12 2l8 3.5v6c0 5-3.5 8.7-8 10.5C7.5 20.2 4 16.5 4 11.5v-6z" stroke="#2fb380" stroke-width="1.4"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#2fb380" stroke-width="1.6"/></svg>
+          <div class="big">Protege primero, reclama después</div>
+          El agente responde con la política del banco y sus fuentes, consulta los movimientos del cliente por MCP y deja el bloqueo y el reclamo
+          <b>pendientes de un asesor</b>. Todo lo que ves aquí queda trazado en App Insights.
+        </div>
+      </div>
+      <form class="composer" id="composer">
+        <textarea id="input" placeholder="Escribe como cliente… (Enter envía, Shift+Enter salto de línea)" rows="1"></textarea>
+        <button class="btn primary" id="send" type="submit">Enviar</button>
+      </form>
+    </main>
+
+    <aside class="card panel">
+      <div class="card-h"><h3>Inspector del turno</h3><span class="sub" id="insp-sub">—</span></div>
+      <div class="inspector" id="inspector">
+        <div class="kv">
+          <div class="cell"><div class="k">Intención</div><div class="v" id="i-intent" style="font-size:14px">—</div></div>
+          <div class="cell"><div class="k">Latencia del turno</div><div class="v" id="i-lat">—</div></div>
+          <div class="cell"><div class="k">Tokens entrada / salida</div><div class="v" id="i-tok">—</div></div>
+          <div class="cell"><div class="k">Costo del turno</div><div class="v" id="i-cost">—</div></div>
+        </div>
+        <div>
+          <div class="eyebrow" style="margin-bottom:8px">Trayectoria</div>
+          <div class="pipeline" id="pipeline"></div>
+        </div>
+        <div id="pending-box"></div>
+        <button class="btn" id="trace-btn" disabled>Ver la traza en App Insights</button>
+        <div class="tiny muted" id="trace-hint">Cada turno viaja con un <code>traceparent</code> propio: su id es el <code>operation_Id</code> en App Insights.</div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ======================= DASHBOARD ======================= -->
+<section class="view" id="view-dashboard">
+  <div class="dash-head">
+    <div>
+      <div class="eyebrow">Operación · App Insights appi-team-08 · trazas por turno</div>
+      <h1>¿Cómo está operando el agente?</h1>
+    </div>
+    <div class="spacer"></div>
+    <div class="seg" id="range">
+      <button data-h="24">24 h</button><button data-h="168" class="on">7 días</button><button data-h="720">30 días</button><button data-h="2160">90 días</button>
+    </div>
+    <label class="tiny muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="auto" checked> auto 30 s</label>
+    <span class="tiny muted" id="updated">—</span>
+  </div>
+  <div class="tiles" id="tiles"></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-h"><h3>Turnos en el tiempo</h3><span class="sub">turnos atendidos y fallidos por intervalo</span></div><div class="legend" id="lg-series"></div><div class="card-b"><div class="chart" id="ch-series"></div></div></div>
+    <div class="card"><div class="card-h"><h3>Latencia por intención</h3><span class="sub">p50 y p95 del span chat.turn (s)</span></div><div class="legend" id="lg-intent"></div><div class="card-b"><div class="chart" id="ch-intent"></div></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-h"><h3>¿Dónde se va el tiempo de un turno?</h3><span class="sub">ms promedio por turno, por servicio de Azure</span></div><div class="card-b"><div class="chart" id="ch-components"></div></div></div>
+    <div class="card"><div class="card-h"><h3>Tokens por turno</h3><span class="sub">promedio de entrada y salida por intención</span></div><div class="legend" id="lg-tokens"></div><div class="card-b"><div class="chart" id="ch-tokens"></div></div></div>
+  </div>
+  <div class="grid-3">
+    <div class="card"><div class="card-h"><h3>Turnos recientes</h3><span class="sub">clic en una fila = cascada de la traza</span>
+      <label class="tiny muted" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="only-failed"> solo fallidos</label></div>
+      <div class="card-b" style="max-height:420px;overflow:auto"><div id="turns"></div></div></div>
+    <div class="card"><div class="card-h"><h3>Tools MCP</h3><span class="sub">llamadas y estado</span></div><div class="card-b" id="tools"></div>
+      <div class="card-h"><h3>Aprobación humana</h3><span class="sub">decisiones del asesor</span></div><div class="card-b" id="hitl"></div></div>
+    <div class="card"><div class="card-h"><h3>Guardrails · decision-1</h3><span class="sub">umbral 0.9</span></div><div class="card-b" id="guards"></div>
+      <div class="card-h"><h3>Errores de turno</h3><span class="sub">por tipo</span></div><div class="card-b" id="errors"></div></div>
+  </div>
+  <div class="card"><div class="card-b tiny muted" id="cost-note"></div></div>
+</section>
+
+<!-- ======================= CALIDAD ======================= -->
+<section class="view" id="view-calidad">
+  <div class="dash-head">
+    <div><div class="eyebrow">Calidad IA · evals versionados · seguridad</div><h1>¿Responde bien y no se deja engañar?</h1></div>
+  </div>
+  <div class="tiles" id="q-tiles"></div>
+  <div class="grid-2">
+    <div class="card"><div class="card-h"><h3>RAG · línea base frente a versión final</h3><span class="sub">golden set de 31 preguntas, mismo corpus que el equipo 03</span></div><div class="card-b" id="rag-table"></div></div>
+    <div class="card"><div class="card-h"><h3>Evals de conversaciones · gate del CI</h3><span class="sub">juez panel (decision-1 + G-Eval) · umbral 80 %</span></div><div class="legend" id="lg-conv"></div><div class="card-b" id="conv"></div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card"><div class="card-h"><h3>Ataques probados</h3><span class="sub">evals/guardrail/fraud.jsonl + conversaciones de ataque</span></div><div class="card-b" id="attacks"></div></div>
+    <div class="card"><div class="card-h"><h3>Controles aplicados</h3><span class="sub">defensa en profundidad</span></div><div class="card-b" id="controls"></div></div>
+  </div>
+</section>
+
+<!-- ======================= ARQUITECTURA ======================= -->
+<section class="view" id="view-arquitectura">
+  <div class="arch-wrap">
+    <img class="arch-img" src="/docs-assets/arquitectura-azure.svg" alt="Arquitectura v1.0 de Fraud Shield en Azure: canales que entran por Microsoft Entra ID a la Container App ca-agent-chat-08 en rg-team-08, servicios compartidos (Foundry, AI Search, Cosmos DB, MCP y Container Registry), Application Insights y el CI/CD con GitHub Actions y OIDC">
+  </div>
+</section>
+
+<!-- ======================= NEGOCIO ======================= -->
+<section class="view" id="view-negocio"></section>
+
+<div class="modal-bg" id="modal"><div class="modal">
+  <div class="modal-h"><div><div class="eyebrow">App Insights · operation_Id</div><h2 id="m-title">Traza del turno</h2></div>
+    <span class="chip" id="m-status">—</span><button class="btn x" id="m-close">Cerrar</button></div>
+  <div class="wf" id="m-body"></div>
+</div></div>
+<div class="tip" id="tip"></div>
+
+<script type="module" src="/static/app.js"></script>
+</body>
+</html>

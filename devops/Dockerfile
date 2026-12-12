@@ -41,7 +41,8 @@ CMD ["pytest", "-q", "-p", "no:cacheprovider"]
 
 FROM ${PYTHON_IMAGE} AS runtime
 # Valores de la imagen desplegada en Azure: el dominio del equipo, la Managed Identity (sin api key), AI Search (la imagen
-# no lleva data/, así que no hay índice local), Agent Framework y, desde S12, los guardrails con decision-1. En local
+# no lleva data/, así que no hay índice local), Agent Framework y, desde S12, los guardrails con decision-1 con el umbral calibrado
+# (0.9: 8/8 ataques bloqueados y 0 falsos positivos en evals/guardrail/fraud.jsonl). En local
 # mandan .env y compose (env_file y environment pisan estos valores). Ver devops/DESPLIEGUE.md.
 ARG DOMAIN=fraud
 ARG GIT_SHA=desconocido
@@ -56,7 +57,8 @@ ENV PATH="/app/.venv/bin:$PATH" \
     FOUNDRY_AUTH_PROVIDER=entra_id \
     KNOWLEDGE_BASE=azure_search \
     AGENT_RUNTIME=agent_framework \
-    GUARDRAILS=decision
+    GUARDRAILS=decision \
+    GUARD_THRESHOLD=0.9
 USER app
 # 8000 (usuario sin privilegios: no puede abrir el 80). El ingress de la Container App debe apuntar a este puerto.
 EXPOSE 8000
